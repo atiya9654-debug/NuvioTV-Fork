@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,11 @@ import com.nuvio.tv.domain.model.DEFAULT_CARD_DEPTH_EDGE_COVERAGE
 
 val LocalCardDepthStyle = staticCompositionLocalOf { CardDepthStyle() }
 
+// גווני זכוכית של Apple tvOS משולבים עם רמז כחול-לילה של HBO Max
+private val AppleMaxFrostHighlight = Color(0xFFF8FAFC)
+private val AppleMaxIceBlueTint = Color(0xFF93C5FD)
+private val AppleMaxDeepGlowTint = Color(0xFF3B82F6)
+
 fun Modifier.nuvioCardDepth(
     shape: Shape,
     surface: CardDepthSurface,
@@ -25,7 +31,12 @@ fun Modifier.nuvioCardDepth(
         return if (fallbackBorderAlpha > 0f) {
             border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = fallbackBorderAlpha),
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        AppleMaxFrostHighlight.copy(alpha = fallbackBorderAlpha * 1.15f),
+                        AppleMaxIceBlueTint.copy(alpha = fallbackBorderAlpha * 0.45f)
+                    )
+                ),
                 shape = shape
             )
         } else {
@@ -55,12 +66,12 @@ fun Modifier.cardDepthVisual(
 
     val withEdge = if (edgeTop > 0f) {
         border(
-            width = 1.dp,
+            width = 1.15.dp,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = edgeTop),
-                    Color.White.copy(alpha = edgeTop * (0.33f + 0.67f * coverage)),
-                    Color.White.copy(alpha = edgeTop * coverage)
+                    AppleMaxFrostHighlight.copy(alpha = (edgeTop * 1.1f).coerceAtMost(1f)),
+                    AppleMaxIceBlueTint.copy(alpha = edgeTop * (0.36f + 0.64f * coverage)),
+                    AppleMaxDeepGlowTint.copy(alpha = edgeTop * coverage * 0.85f)
                 )
             ),
             shape = shape
@@ -71,15 +82,16 @@ fun Modifier.cardDepthVisual(
 
     return if (sheen > 0f) {
         withEdge.drawWithCache {
-            val sheenHeight = size.height * 0.22f
+            val sheenHeight = size.height * 0.28f
             val sheenBrush = if (sheenHeight > 0f) {
-                Brush.verticalGradient(
+                Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = sheen),
+                        AppleMaxFrostHighlight.copy(alpha = (sheen * 1.15f).coerceAtMost(0.45f)),
+                        AppleMaxIceBlueTint.copy(alpha = sheen * 0.35f),
                         Color.Transparent
                     ),
-                    startY = 0f,
-                    endY = sheenHeight
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width * 0.35f, sheenHeight)
                 )
             } else null
             val sheenSize = Size(size.width, sheenHeight)
