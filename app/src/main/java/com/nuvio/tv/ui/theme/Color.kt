@@ -99,6 +99,19 @@ data class NuvioContrastPair(
     val background: Color
 )
 
+// פלטת HBO Max בסגנון Apple tvOS:
+// עומק כחול-לילה אצילי + זכוכית חלבית קרירה + הילת פוקוס לבנה-כסופה נקייה
+private val AppleMaxMidnight = Color(0xFF060913)
+private val AppleMaxDeepSurface = Color(0xFF0B1021)
+private val AppleMaxGlassCard = Color(0xCC121A33)
+private val AppleMaxGlassElevated = Color(0xE01A2547)
+private val AppleMaxRoyalBlue = Color(0xFF1E5EFF)
+private val AppleMaxIndigoTint = Color(0xFF4F6BFF)
+private val AppleMaxFrostWhite = Color(0xFFF5F7FA)
+private val AppleMaxSecondaryLabel = Color(0xFFD1D9E6)
+private val AppleMaxTertiaryLabel = Color(0xFF8E9BB3)
+private val AppleMaxHairline = Color(0x33DCE6FF)
+
 class NuvioColorScheme(
     palette: ThemeColorPalette,
     amoledMode: Boolean = false,
@@ -108,62 +121,64 @@ class NuvioColorScheme(
     private val pureBlack = NuvioPrimitives.black
     private val pureBlackSurfaces = amoledMode && amoledSurfacesMode
 
-    val Background = if (amoledMode) pureBlack else palette.background
-    val BackgroundElevated = if (pureBlackSurfaces) pureBlack else palette.backgroundElevated
-    val BackgroundCard = if (pureBlackSurfaces) pureBlack else palette.backgroundCard
-    val Surface = if (pureBlackSurfaces) pureBlack else palette.surface
-    val SurfaceVariant = if (pureBlackSurfaces) pureBlack else palette.surfaceVariant
-    val Panel = if (pureBlackSurfaces) pureBlack else palette.panel
-    val Overlay = palette.overlay
-    val Field = if (pureBlackSurfaces) pureBlack else palette.field
-    val Menu = if (pureBlackSurfaces) pureBlack else palette.menu
-    val Modal = if (pureBlackSurfaces) pureBlack else palette.modal
-    val PlayerOverlay = palette.playerOverlay
-    val Divider = NuvioPrimitives.neutral750
+    val Background = if (amoledMode) pureBlack else AppleMaxMidnight
+    val BackgroundElevated = if (pureBlackSurfaces) pureBlack else AppleMaxGlassElevated
+    val BackgroundCard = if (pureBlackSurfaces) pureBlack else AppleMaxGlassCard
+    val Surface = if (pureBlackSurfaces) pureBlack else AppleMaxDeepSurface
+    val SurfaceVariant = if (pureBlackSurfaces) pureBlack else Color(0xB8141E3B)
+    val Panel = if (pureBlackSurfaces) pureBlack else Color(0xD90D1429)
+    val Overlay = Color(0xA6050811)
+    val Field = if (pureBlackSurfaces) pureBlack else Color(0xCC131C38)
+    val Menu = if (pureBlackSurfaces) pureBlack else Color(0xE60D142B)
+    val Modal = if (pureBlackSurfaces) pureBlack else Color(0xEB0E1630)
+    val PlayerOverlay = Color(0xBF050811)
+    val Divider = AppleMaxHairline
 
-    val Primary = NuvioPrimitives.neutral500
-    val PrimaryVariant = NuvioPrimitives.neutral650
-    val OnPrimary = NuvioPrimitives.white
-    val Secondary = palette.secondary
-    val SecondaryVariant = palette.secondaryVariant
-    val OnSecondary = palette.onSecondary
-    val OnSecondaryVariant = palette.onSecondaryVariant
+    // כפתורים ראשיים בהשראת Apple TV (לבן נקי או כחול-Max אלגנטי)
+    val Primary = AppleMaxFrostWhite
+    val PrimaryVariant = AppleMaxRoyalBlue
+    val OnPrimary = AppleMaxMidnight
+    val Secondary = AppleMaxRoyalBlue
+    val SecondaryVariant = AppleMaxIndigoTint
+    val OnSecondary = AppleMaxFrostWhite
+    val OnSecondaryVariant = AppleMaxFrostWhite
 
-    val TextPrimary = NuvioPrimitives.white
-    val TextSecondary = if (glassPresentation) Color(0xFFDCE2E7) else NuvioPrimitives.neutral400
-    val TextTertiary = if (glassPresentation) Color(0xFFBDC8D1) else NuvioPrimitives.neutral600
+    val TextPrimary = AppleMaxFrostWhite
+    val TextSecondary = if (glassPresentation) Color(0xFFE5ECF5) else AppleMaxSecondaryLabel
+    val TextTertiary = if (glassPresentation) Color(0xFFB8C4D9) else AppleMaxTertiaryLabel
     val TextDisabled = NuvioPrimitives.neutral700
-    val TextInverse = NuvioPrimitives.neutral925
+    val TextInverse = AppleMaxMidnight
 
-    val FocusRing = palette.focusRing
-    val FocusBackground = palette.focusBackground
-    val FocusContent = NuvioPrimitives.white
-    val FocusScrim = NuvioPrimitives.black.copy(alpha = 0.32f)
+    // מסגרת פוקוס נקייה בסגנון tvOS (זוהר לבן-כחלחל עדין)
+    val FocusRing = Color(0xE6F8FAFC)
+    val FocusBackground = Color(0x2E5C85FF)
+    val FocusContent = AppleMaxFrostWhite
+    val FocusScrim = AppleMaxMidnight.copy(alpha = 0.28f)
 
     val Rating = NuvioPrimitives.rating
     val Error = NuvioPrimitives.error
     val Warning = NuvioPrimitives.warning
     val Success = NuvioPrimitives.success
-    val Info = NuvioPrimitives.info
+    val Info = AppleMaxIndigoTint
     val Watched = NuvioPrimitives.success
-    val Unwatched = NuvioPrimitives.neutral600
-    val Cached = NuvioPrimitives.blue300
+    val Unwatched = AppleMaxTertiaryLabel
+    val Cached = AppleMaxIndigoTint
     val Torrent = NuvioPrimitives.torrent
-    val Premium = NuvioPrimitives.premium
+    val Premium = AppleMaxRoyalBlue
 
-    val Border = NuvioPrimitives.neutral750
+    val Border = AppleMaxHairline
     val BorderFocused = FocusRing
-    val BorderMuted = NuvioPrimitives.neutral750.copy(alpha = 0.58f)
+    val BorderMuted = Color(0x1FDCE6FF)
 
-    val Scrim = NuvioPrimitives.black.copy(alpha = 0.62f)
-    val ImageScrim = NuvioPrimitives.black.copy(alpha = 0.58f)
-    val VideoControlsScrim = NuvioPrimitives.black.copy(alpha = 0.72f)
+    val Scrim = AppleMaxMidnight.copy(alpha = 0.65f)
+    val ImageScrim = AppleMaxMidnight.copy(alpha = 0.52f)
+    val VideoControlsScrim = AppleMaxMidnight.copy(alpha = 0.72f)
     val PosterFallback = BackgroundCard
 
     val DisabledContainer = SurfaceVariant.copy(alpha = 0.42f)
     val DisabledContent = TextDisabled
     val DisabledBorder = Border.copy(alpha = 0.48f)
-    val DisabledOverlay = NuvioPrimitives.black.copy(alpha = 0.42f)
+    val DisabledOverlay = AppleMaxMidnight.copy(alpha = 0.45f)
 
     val surfaces = NuvioSurfaceColors(
         background = Background,
@@ -187,7 +202,7 @@ class NuvioColorScheme(
         disabled = TextDisabled,
         inverse = TextInverse,
         onAccent = OnSecondary,
-        onOverlay = NuvioPrimitives.white,
+        onOverlay = AppleMaxFrostWhite,
         metadata = TextSecondary
     )
 
@@ -200,22 +215,23 @@ class NuvioColorScheme(
     )
 
     val selection = NuvioSelectionColors(
-        background = Secondary,
-        foreground = OnSecondary,
-        border = SecondaryVariant,
+        background = Primary,
+        foreground = OnPrimary,
+        border = FocusRing,
         mutedBackground = FocusBackground,
         mutedForeground = TextPrimary
     )
 
+    // שכבות זכוכית חלבית (Liquid Glass) לתפריט הצד ולכרטיסי המדיה
     val media = NuvioMediaColors(
         heroScrim = Scrim,
         imageScrim = ImageScrim,
         posterFallback = PosterFallback,
         videoControlsScrim = VideoControlsScrim,
-        glassPanelTop = Color(0xD64A4F59),
-        glassPanelMiddle = Color(0xCC3F454F),
-        glassPanelBottom = Color(0xC640474F),
-        glow = FocusRing.copy(alpha = 0.32f)
+        glassPanelTop = Color(0xCC182342),
+        glassPanelMiddle = Color(0xBF111933),
+        glassPanelBottom = Color(0xB80B1124),
+        glow = Color(0x337AA2FF)
     )
 
     val status = NuvioStatusColors(
@@ -251,7 +267,7 @@ class NuvioColorScheme(
         NuvioContrastPair(TextSecondary, Background),
         NuvioContrastPair(OnSecondary, Secondary),
         NuvioContrastPair(FocusContent, FocusBackground),
-        NuvioContrastPair(NuvioPrimitives.white, PlayerOverlay)
+        NuvioContrastPair(AppleMaxFrostWhite, PlayerOverlay)
     )
 }
 
@@ -281,19 +297,49 @@ object NuvioColors {
         @ReadOnlyComposable
         get() = NuvioTheme.colors.SurfaceVariant
 
-    val Primary = NuvioPrimitives.neutral500
-    val PrimaryVariant = NuvioPrimitives.neutral650
-    val OnPrimary = NuvioPrimitives.white
-    val TextPrimary = NuvioPrimitives.white
-    val TextSecondary = NuvioPrimitives.neutral400
-    val TextTertiary = NuvioPrimitives.neutral600
+    val Primary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.Primary
+
+    val PrimaryVariant: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.PrimaryVariant
+
+    val OnPrimary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.OnPrimary
+
+    val TextPrimary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.TextPrimary
+
+    val TextSecondary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.TextSecondary
+
+    val TextTertiary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.TextTertiary
+
     val TextDisabled = NuvioPrimitives.neutral700
     val Rating = NuvioPrimitives.rating
     val Error = NuvioPrimitives.error
     val Success = NuvioPrimitives.success
     val Warning = NuvioPrimitives.warning
-    val Info = NuvioPrimitives.info
-    val Border = NuvioPrimitives.neutral750
+    val Info: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.Info
+    val Border: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.Border
 
     val Secondary: Color
         @Composable
