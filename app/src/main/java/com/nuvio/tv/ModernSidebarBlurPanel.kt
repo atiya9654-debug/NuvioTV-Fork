@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,12 +29,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,31 +52,35 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Text
 import com.nuvio.tv.ui.components.AutoResizeText
 import com.nuvio.tv.ui.components.BrandWordmark
 import com.nuvio.tv.ui.components.ProfileAvatarCircle
 import com.nuvio.tv.ui.theme.NuvioComponents
 import com.nuvio.tv.ui.theme.NuvioMotion
-import com.nuvio.tv.ui.theme.NuvioRadii
 import com.nuvio.tv.ui.theme.NuvioStrokes
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.accentBrush
 import com.nuvio.tv.ui.util.contentTextDirection
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.draw.drawWithCache
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 import com.nuvio.tv.ui.v2.components.GlassRole
 import com.nuvio.tv.ui.v2.components.nuvioGlass
 import com.nuvio.tv.ui.v2.components.nuvioV2Focus
+import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 
 private val SidebarLeadingVisualSize = NuvioComponents.tokens.sidebar.leadingVisual
 private val SidebarContentGap = NuvioComponents.tokens.sidebar.contentGap
 private val SidebarProfileContentGap = NuvioComponents.tokens.sidebar.contentGap + NuvioTheme.spacing.xs
+
+// סגנון HBO Max x Apple tvOS: זכוכית כחולה-לילית עמוקה ופינות מעוגלות מעודנות
+private val AppleMaxSidebarBase = Color(0xFF0B1126)
+private val AppleMaxSidebarTop = Color(0xFF101938)
+private val AppleMaxSidebarBottom = Color(0xFF070B19)
+private val AppleMaxFocusFill = Color(0x382563EB)
+private val AppleMaxSelectedFill = Color(0x293B82F6)
+private val AppleMaxFocusBorder = Color(0xCCF8FAFC)
+private val AppleMaxItemShape = RoundedCornerShape(12.dp)
 
 @Composable
 internal fun ModernSidebarBlurPanel(
@@ -99,36 +105,44 @@ internal fun ModernSidebarBlurPanel(
     val v2Glass = com.nuvio.tv.ui.v2.quality.LocalGlassTokens.current.takeIf {
         com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
     }
-    // V2's fixed-radius blur stays attached throughout the layer animation.
-    // Reading its progress in composition would rebuild the panel every frame.
     val delayedBlurProgress = if (v2Glass != null) 1f else
         ((sidebarExpandProgress() - 0.34f) / 0.66f).coerceIn(0f, 1f)
     val showPanelBlur = blurEnabled && delayedBlurProgress > 0f
     val expandedPanelBlurModifier = if (showPanelBlur && v2Glass == null) {
         Modifier.hazeEffect(state = sidebarHazeState) {
-            blurRadius = if (v2Glass != null) v2Glass.blurRadiusDp.dp else NuvioTheme.effects.blurPanel * delayedBlurProgress
-            noiseFactor = v2Glass?.noise ?: (0.04f * delayedBlurProgress)
-            inputScale = HazeInputScale.Fixed(v2Glass?.inputScale ?: 0.66f)
+            blurRadius = NuvioTheme.effects.blurPanel * delayedBlurProgress
+            noiseFactor = 0.04f * delayedBlurProgress
+            inputScale = HazeInputScale.Fixed(0.66f)
         }
     } else {
         Modifier
     }
     val colors = NuvioTheme.colors
     val bgElevated = colors.BackgroundElevated
-    val bgCard = colors.BackgroundCard
     val borderBase = colors.Border
     val isAmoledBlack = bgElevated == Color.Black
-    val panelBackgroundBrush = remember(blurEnabled, isAmoledBlack, bgElevated, bgCard) {
-        val baseColor = if (isAmoledBlack) Color.Black else Color(0xFF161618)
+    val panelBackgroundBrush = remember(blurEnabled, isAmoledBlack) {
         val alpha = when {
-            blurEnabled -> 0.65f
+            blurEnabled -> 0.68f
             isAmoledBlack -> 1f
-            else -> 0.97f
+            else -> 0.96f
         }
-        Brush.verticalGradient(listOf(
-            baseColor.copy(alpha = alpha),
-            baseColor.copy(alpha = alpha)
-        ))
+        if (isAmoledBlack) {
+            Brush.verticalGradient(
+                listOf(
+                    Color.Black.copy(alpha = alpha),
+                    Color.Black.copy(alpha = alpha)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    AppleMaxSidebarTop.copy(alpha = alpha),
+                    AppleMaxSidebarBase.copy(alpha = alpha),
+                    AppleMaxSidebarBottom.copy(alpha = alpha)
+                )
+            )
+        }
     }
     val panelBorderColor = remember(isAmoledBlack, blurEnabled, borderBase) {
         if (!blurEnabled && isAmoledBlack) borderBase.copy(alpha = 0.9f) else Color.Transparent
@@ -145,20 +159,41 @@ internal fun ModernSidebarBlurPanel(
                 scaleY = s
                 transformOrigin = TransformOrigin(0f, 0f)
             }
-            .then(if (v2Glass != null) {
-                Modifier.nuvioGlass(GlassRole.NAVIGATION, shape = panelShape,
-                    hazeState = sidebarHazeState, trailingEdgeOnly = true)
-            } else {
-                Modifier.clip(panelShape).then(expandedPanelBlurModifier)
-                    .background(brush = panelBackgroundBrush, shape = panelShape)
-                    .then(if (panelBorderColor != Color.Transparent) Modifier.border(
-                        NuvioStrokes.tokens.hairline, panelBorderColor, panelShape
-                    ) else Modifier)
-            })
-            .padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
+            .then(
+                if (v2Glass != null) {
+                    Modifier.nuvioGlass(
+                        GlassRole.NAVIGATION,
+                        shape = panelShape,
+                        hazeState = sidebarHazeState,
+                        trailingEdgeOnly = true
+                    )
+                } else {
+                    Modifier
+                        .clip(panelShape)
+                        .then(expandedPanelBlurModifier)
+                        .background(brush = panelBackgroundBrush, shape = panelShape)
+                        .then(
+                            if (panelBorderColor != Color.Transparent) {
+                                Modifier.border(NuvioStrokes.tokens.hairline, panelBorderColor, panelShape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                }
+            )
+            .padding(
+                horizontal = NuvioTheme.spacing.md,
+                vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs
+            )
     ) {
         if (v2Glass != null) {
-            BrandWordmark(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(.78f).height(32.dp), contentDescription = stringResource(R.string.cd_nuvio_logo))
+            BrandWordmark(
+                Modifier
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .fillMaxWidth(.78f)
+                    .height(32.dp),
+                contentDescription = stringResource(R.string.cd_nuvio_logo)
+            )
         }
         if (showProfileSelector && activeProfileName.isNotEmpty()) {
             Box(
@@ -253,12 +288,13 @@ private fun SidebarNavigationItem(
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
     val isV2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
-    val shape = RoundedCornerShape(if (isV2) 8.dp else NuvioRadii.tokens.full)
+    val shape = AppleMaxItemShape
     val palette = NuvioTheme.palette
     val accentColor = palette.secondary
+
     val backgroundColorTarget = when {
-        isFocused -> palette.focusBackground
-        selected && !isV2 -> accentColor.copy(alpha = 0.15f)
+        isFocused -> AppleMaxFocusFill
+        selected -> AppleMaxSelectedFill
         else -> Color.Transparent
     }
     val animatedBackgroundColor by animateColorAsState(
@@ -269,9 +305,8 @@ private fun SidebarNavigationItem(
     val backgroundColor = if (selected && !isFocused) backgroundColorTarget else animatedBackgroundColor
 
     val contentColorTarget = when {
-        isV2 && isFocused -> Color.White
-        selected -> accentColor
-        isFocused -> colors.TextPrimary
+        isFocused -> Color.White
+        selected -> Color(0xFF93C5FD)
         else -> colors.text.onOverlay
     }
     val animatedContentColor by animateColorAsState(
@@ -281,10 +316,10 @@ private fun SidebarNavigationItem(
     )
     val contentColor = if (selected && !isFocused) contentColorTarget else animatedContentColor
 
-    val iconBrush = if (selected && !(isV2 && isFocused)) palette.accentBrush() else null
+    val iconBrush = if (selected && !isFocused) palette.accentBrush() else null
     val iconTintTarget = when {
-        selected -> Color.White
-        isFocused -> colors.TextPrimary
+        isFocused -> Color.White
+        selected -> Color(0xFF60A5FA)
         else -> colors.text.onOverlay
     }
     val animatedIconTint by animateColorAsState(
@@ -293,15 +328,20 @@ private fun SidebarNavigationItem(
         label = "sidebarItemIconTint"
     )
     val iconTint = if (selected && !isFocused) iconTintTarget else animatedIconTint
+
     val itemScale by animateFloatAsState(
-        targetValue = if (isFocused && !isV2) 1.1f else 1f,
-        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
+        targetValue = if (isFocused) 1.05f else 1f,
+        animationSpec = tween(
+            durationMillis = NuvioMotion.tokens.durations.fast,
+            easing = NuvioMotion.tokens.easings.standard
+        ),
         label = "sidebarItemScale"
     )
 
     SidebarItemSurface(
         isV2 = isV2,
         backgroundColor = backgroundColor,
+        isFocused = isFocused,
         shape = shape,
         onClick = onClick,
         modifier = modifier
@@ -315,10 +355,13 @@ private fun SidebarNavigationItem(
                 onFocusChanged(it.hasFocus)
             }
             .focusProperties { canFocus = focusEnabled }
-            // Native elevation shadows show through translucent sidebar rows on Ugoos.
-            // The focus modifier's shaped bloom supplies their depth without that caster.
-            .then(if (isV2) Modifier.nuvioV2Focus(isFocused, shape, hardwareShadow = false)
-                else Modifier)
+            .then(
+                if (isV2) {
+                    Modifier.nuvioV2Focus(isFocused, shape, hardwareShadow = false)
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Row(
             modifier = Modifier
@@ -328,88 +371,96 @@ private fun SidebarNavigationItem(
                     this.selected = selected
                 }
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
+                .padding(
+                    horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs,
+                    vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-        Box(
-            modifier = Modifier
-                .size(SidebarLeadingVisualSize)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            val iconModifier = if (iconBrush != null) {
-                Modifier
-                    .size(NuvioComponents.tokens.sidebar.iconSize)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithCache {
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(brush = iconBrush, blendMode = BlendMode.SrcIn)
+            Box(
+                modifier = Modifier
+                    .size(SidebarLeadingVisualSize)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                val iconModifier = if (iconBrush != null) {
+                    Modifier
+                        .size(NuvioComponents.tokens.sidebar.iconSize)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithCache {
+                            onDrawWithContent {
+                                drawContent()
+                                drawRect(brush = iconBrush, blendMode = BlendMode.SrcIn)
+                            }
                         }
-                    }
-            } else {
-                Modifier.size(NuvioComponents.tokens.sidebar.iconSize)
+                } else {
+                    Modifier.size(NuvioComponents.tokens.sidebar.iconSize)
+                }
+                when {
+                    icon != null -> Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = iconModifier
+                    )
+                    iconRes != null -> Icon(
+                        painter = rememberRawSvgPainter(iconRes),
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = iconModifier
+                    )
+                }
             }
-            when {
-                icon != null -> Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = iconModifier
-                )
-                iconRes != null -> Icon(
-                    painter = rememberRawSvgPainter(iconRes),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = iconModifier
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(SidebarContentGap))
+            Spacer(modifier = Modifier.width(SidebarContentGap))
 
-        AutoResizeText(
-            text = label,
-            color = contentColor,
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = labelAlpha }
-        )
+            AutoResizeText(
+                text = label,
+                color = contentColor,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { alpha = labelAlpha }
+            )
         }
     }
 }
 
-/** V2 owns its shaped fill and focus; avoid nesting TV Card's surface layers inside it. */
 @Composable
 private fun SidebarItemSurface(
     isV2: Boolean,
     backgroundColor: Color,
+    isFocused: Boolean,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit
 ) {
+    val focusBorderModifier = if (isFocused && !isV2) {
+        Modifier.border(1.5.dp, AppleMaxFocusBorder, shape)
+    } else {
+        Modifier
+    }
     if (isV2) {
-        Box(modifier.background(backgroundColor, shape)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
+        Box(
+            modifier
+                .background(backgroundColor, shape)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        ) {
             content()
         }
     } else {
         Card(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.then(focusBorderModifier),
             colors = CardDefaults.colors(
                 containerColor = backgroundColor,
                 focusedContainerColor = backgroundColor
             ),
             border = CardDefaults.border(
                 border = androidx.tv.material3.Border.None,
-                focusedBorder = androidx.tv.material3.Border(
-                    border = androidx.compose.foundation.BorderStroke(NuvioStrokes.tokens.thin, Color.Transparent),
-                    shape = shape
-                )
+                focusedBorder = androidx.tv.material3.Border.None
             ),
             shape = CardDefaults.shape(shape = shape),
             scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
@@ -431,11 +482,12 @@ private fun SidebarProfileItem(
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
     val isV2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
-    val shape = RoundedCornerShape(if (isV2) 8.dp else NuvioRadii.tokens.full)
-    val backgroundColor = if (isFocused) Color.White.copy(alpha = 0.12f) else Color.Transparent
+    val shape = AppleMaxItemShape
+    val backgroundColor = if (isFocused) AppleMaxFocusFill else Color.White.copy(alpha = 0.04f)
     SidebarItemSurface(
         isV2 = isV2,
         backgroundColor = backgroundColor,
+        isFocused = isFocused,
         shape = shape,
         onClick = onClick,
         modifier = modifier
@@ -453,33 +505,36 @@ private fun SidebarProfileItem(
                     role = Role.Button
                 }
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
+                .padding(
+                    horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs,
+                    vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-        Box(
-            modifier = Modifier.size(SidebarLeadingVisualSize),
-            contentAlignment = Alignment.Center
-        ) {
-            ProfileAvatarCircle(
-                name = profileName,
-                colorHex = profileColorHex,
-                size = SidebarLeadingVisualSize,
-                avatarImageUrl = profileAvatarImageUrl,
-                imageCrossfade = false
+            Box(
+                modifier = Modifier.size(SidebarLeadingVisualSize),
+                contentAlignment = Alignment.Center
+            ) {
+                ProfileAvatarCircle(
+                    name = profileName,
+                    colorHex = profileColorHex,
+                    size = SidebarLeadingVisualSize,
+                    avatarImageUrl = profileAvatarImageUrl,
+                    imageCrossfade = false
+                )
+            }
+            Spacer(modifier = Modifier.width(SidebarProfileContentGap))
+            AutoResizeText(
+                text = profileName,
+                color = colors.text.onOverlay,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { alpha = labelAlpha },
+                style = androidx.tv.material3.MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    textDirection = profileName.contentTextDirection()
+                )
             )
-        }
-        Spacer(modifier = Modifier.width(SidebarProfileContentGap))
-        AutoResizeText(
-            text = profileName,
-            color = colors.text.onOverlay,
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = labelAlpha },
-            style = androidx.tv.material3.MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                textDirection = profileName.contentTextDirection()
-            )
-        )
         }
     }
 }
